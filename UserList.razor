@@ -1,0 +1,155 @@
+﻿@page "/users"
+@attribute [Authorize(Roles = "Admin")]
+
+@inject IUserService UserService
+@inject NavigationManager Navigation
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge">
+
+    <MudPaper Class="pa-4">
+
+        <!-- HEADER -->
+        <div class="table-header">
+
+            <MudText Typo="Typo.h5">
+                User List
+            </MudText>
+
+            <!-- BUTTONS -->
+            <div style="display:flex; gap:10px;">
+
+                <!-- ADD USER -->
+                <MudButton Class="add-btn"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           ButtonType="ButtonType.Button"
+                           OnClick="@(() => Navigation.NavigateTo("/users/register"))">
+
+                    Add
+
+                </MudButton>
+
+                <!-- RECYCLE BIN -->
+                <MudButton Color="Color.Error"
+                           Variant="Variant.Filled"
+                           StartIcon="@Icons.Material.Filled.Delete"
+                           ButtonType="ButtonType.Button"
+                           OnClick="@GoToRecycleBin">
+
+                    Bin
+
+                </MudButton>
+
+            </div>
+
+        </div>
+
+        <!-- TABLE -->
+        <MudTable Items="_users"
+                  Hover="true"
+                  Bordered="true"
+                  Striped="true">
+
+            <HeaderContent>
+
+                <MudTh>ID</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Username</MudTh>
+                <MudTh>Role</MudTh>
+                <MudTh Class="text-center">Actions</MudTh>
+
+            </HeaderContent>
+
+            <RowTemplate>
+
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.Name</MudTd>
+                <MudTd>@context.Email</MudTd>
+                <MudTd>@context.Username</MudTd>
+                <MudTd>@context.Role</MudTd>
+
+                <MudTd Class="text-center">
+
+                    <!-- EDIT -->
+                    <MudButton Class="edit-btn"
+                               Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               ButtonType="ButtonType.Button"
+                               OnClick="@(() => EditUser(context.Id))">
+
+                        Edit
+
+                    </MudButton>
+
+                    <!-- DELETE -->
+                    <MudButton Class="delete-btn"
+                               Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               ButtonType="ButtonType.Button"
+                               OnClick="@(() => ConfirmDeleteUser(context))">
+
+                        Delete
+
+                    </MudButton>
+
+                </MudTd>
+
+            </RowTemplate>
+
+        </MudTable>
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+
+    private List<User> _users = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _users = (await UserService.GetAllUsers())
+             .Where(x => !x.IsDeleted)
+             .ToList();
+    }
+
+    void EditUser(int id)
+    {
+        Navigation.NavigateTo($"/users/edit/{id}");
+    }
+
+    void GoToRecycleBin()
+    {
+        Navigation.NavigateTo("/users/recyclebin");
+    }
+
+    async Task ConfirmDeleteUser(User user)
+    {
+        var parameters = new DialogParameters
+        {
+            { "ContentText", $"Are you sure you want to delete user '{user.Name}'?" },
+            { "ButtonText", "Delete" },
+            { "Color", Color.Error }
+        };
+
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>(
+            "Delete User",
+            parameters
+        );
+
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            user.IsDeleted = true;
+
+            await UserService.UpdateUser(user);
+
+            _users.Remove(user);
+
+            Snackbar.Add("User moved to recycle bin", Severity.Success);
+        }
+    }
+}

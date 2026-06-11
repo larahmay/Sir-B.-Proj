@@ -1,0 +1,136 @@
+@page "/brands/create"
+@page "/brands/edit/{BrandId:int}"
+
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@inject IBrandService BrandService
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+    <MudPaper Class="pa-4">
+
+        <MudText Typo="Typo.h5" Class="mb-4">
+            @(BrandId == 0 ? "Create Brand" : "Edit Brand")
+        </MudText>
+
+        <MudForm @ref="form">
+
+            <!-- BRAND NAME -->
+            <MudTextField @bind-Value="brand.BrandName"
+                          Label="Brand Name"
+                          Required="true" />
+
+            <!-- COUNTRY -->
+            <MudTextField @bind-Value="brand.Country"
+                          Label="Country"
+                          Required="true" />
+
+            <!-- ✅ CATEGORY DROPDOWN (FIXED: NAME ONLY) -->
+            <MudSelect T="int"
+                       Label="Category"
+                       Value="brand.CategoryId"
+                       ValueChanged="OnCategoryChanged"
+                       ValueExpression="() => brand.CategoryId"
+                       Required="true">
+
+                @foreach (var cat in categories)
+                {
+                    <MudSelectItem Value="@cat.Id">
+                        @cat.CategoryName
+                    </MudSelectItem>
+                }
+
+            </MudSelect>
+
+            <!-- STATUS (READ-ONLY) -->
+            <MudTextField Value="@brand.Status"
+                          Label="Status"
+                          Disabled="true" />
+
+            <!-- BUTTONS -->
+            <MudStack Row="true" Class="mt-4" Spacing="2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="Save">
+                    Save
+                </MudButton>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           OnClick="Cancel">
+                    Cancel
+                </MudButton>
+            </MudStack>
+
+        </MudForm>
+
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [Parameter]
+    public int BrandId { get; set; }
+
+    private MudForm? form;
+
+    private Brand brand = new();
+    private List<Category> categories = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategories();
+
+        if (BrandId != 0)
+        {
+            var existing = await BrandService.GetBrandById(BrandId);
+            if (existing != null)
+                brand = existing;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (form is null)
+            return;
+
+        await form.ValidateAsync();
+
+        if (!form.IsValid)
+            return;
+
+        try
+        {
+            if (BrandId == 0)
+                await BrandService.AddBrand(brand);
+            else
+                await BrandService.UpdateBrand(brand);
+
+            Snackbar.Add("Brand saved successfully", Severity.Success);
+            Navigation.NavigateTo("/brands");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/brands");
+    }
+
+    // 🔥 Auto-set status based on selected category
+    private void OnCategoryChanged(int categoryId)
+    {
+        brand.CategoryId = categoryId;
+
+        var selected = categories.FirstOrDefault(c => c.Id == categoryId);
+        if (selected != null)
+        {
+            brand.Status = selected.Status;
+        }
+    }
+}

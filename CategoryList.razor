@@ -1,0 +1,125 @@
+@page "/categories"
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@inject ICategoryService CategoryService
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+    <MudPaper Class="pa-4">
+        <!-- HEADER -->
+        <div class="table-header">
+            <MudText Typo="Typo.h5">
+                Category List
+            </MudText>
+            <MudButton Class="add-btn"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="Create">
+
+                Add Category
+
+            </MudButton>
+        </div>
+
+        <!-- TABLE -->
+        <MudTable Items="_categories"
+                  Hover="true"
+                  Bordered="true"
+                  Striped="true">
+
+            <HeaderContent>
+
+                <MudTh>ID</MudTh>
+                <MudTh>Category Name</MudTh>
+                <MudTh>Description</MudTh>
+                <MudTh>Product</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh Class="text-center">Actions</MudTh>
+
+            </HeaderContent>
+
+            <RowTemplate>
+
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.CategoryName</MudTd>
+                <MudTd>@context.Description</MudTd>
+                <MudTd>@(context.Products?.Count ?? 0)</MudTd>
+                <MudTd>@context.Status</MudTd>
+   
+                <MudTd Class="text-center">
+                    <div class="table-action-box">
+                        <MudButton Class="edit-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => Edit(context.Id))">
+
+                            Edit
+
+                        </MudButton>
+
+                        <MudButton Class="delete-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => OpenDeleteDialog(context))">
+
+                            Delete
+
+                        </MudButton>
+                    </div>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+</MudContainer>
+
+@code {
+
+    private List<Category> _categories = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categories = await CategoryService.GetAllCategories();
+    }
+
+    void Create()
+    {
+        Navigation.NavigateTo("/categories/create");
+    }
+
+    void Edit(int id)
+    {
+        Navigation.NavigateTo($"/categories/edit/{id}");
+    }
+
+    async Task OpenDeleteDialog(Category category)
+    {
+        var parameters = new DialogParameters
+        {
+            { "ContentText", $"Are you sure you want to delete '{category.CategoryName}'?" },
+            { "ButtonText", "Delete" },
+            { "Color", Color.Error }
+        };
+
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>(
+            "Delete Category",
+            parameters
+        );
+
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await CategoryService.DeleteCategory(category.Id);
+
+            _categories = await CategoryService.GetAllCategories();
+
+            Snackbar.Add("Category deleted successfully", Severity.Success);
+        }
+    }
+
+}

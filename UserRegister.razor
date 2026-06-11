@@ -1,0 +1,138 @@
+@page "/users/register"
+@page "/users/edit/{UserId:int}"
+
+@attribute [AllowAnonymous]
+@layout AuthLayout
+
+@using MudBlazor
+@using ProductManagementSystem.Features.Data.Enums
+@using ProductManagementSystem.Features.Data.Models
+
+@inject IUserService UserService
+@inject NavigationManager _navigation
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-6" Align="Align.Center">
+    @(UserId == 0 ? "Create Account" : "Edit User")
+</MudText>
+
+<div>
+
+    <MudTextField @bind-Value="user.Name"
+                  Label="Full Name"
+                  Variant="Variant.Outlined"
+                  FullWidth="true" />
+
+    <MudTextField @bind-Value="user.Email"
+                  Label="Email Address"
+                  Variant="Variant.Outlined"
+                  InputType="InputType.Email"
+                  FullWidth="true"
+                  Class="mt-2" />
+
+    <MudTextField @bind-Value="user.Username"
+                  Label="Username"
+                  Variant="Variant.Outlined"
+                  FullWidth="true"
+                  Class="mt-2" />
+
+    <MudTextField @bind-Value="user.Password"
+                  Label="Password"
+                  Variant="Variant.Outlined"
+                  InputType="@(showPassword ? InputType.Text : InputType.Password)"
+                  FullWidth="true"
+                  Class="mt-2"
+                  Adornment="Adornment.End"
+                  AdornmentIcon="@(showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                  OnAdornmentClick="@(() => showPassword = !showPassword)" />
+
+    <MudSelect @bind-Value="user.Role"
+               Label="Role"
+               Variant="Variant.Outlined"
+               FullWidth="true"
+               Class="mt-2">
+
+        <MudSelectItem Value="Roles.Staff">Staff/Employee</MudSelectItem>
+        <MudSelectItem Value="Roles.Admin">Admin</MudSelectItem>
+
+    </MudSelect>
+
+    <MudButton OnClick="Save"
+               Color="Color.Primary"
+               Variant="Variant.Filled"
+               Size="Size.Large"
+               FullWidth="true"
+               Class="mt-6">
+
+        @(UserId == 0 ? "Create Account" : "Update User")
+
+    </MudButton>
+
+</div>
+
+@code {
+
+    // 🔥 IMPORTANT: edit parameter
+    [Parameter]
+    public int UserId { get; set; }
+
+    private User user = new()
+    {
+        Role = Roles.Staff
+    };
+
+    private bool showPassword = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // 🔥 EDIT MODE
+        if (UserId != 0)
+        {
+            var existingUser = await UserService.GetUserById(UserId);
+
+            if (existingUser != null)
+            {
+                user = existingUser;
+            }
+            else
+            {
+                Snackbar.Add("User not found", Severity.Error);
+                _navigation.NavigateTo("/users");
+            }
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(user.Name) ||
+            string.IsNullOrWhiteSpace(user.Email) ||
+            string.IsNullOrWhiteSpace(user.Username) ||
+            string.IsNullOrWhiteSpace(user.Password))
+        {
+            Snackbar.Add("Please fill in all fields", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            // 🔥 CREATE OR UPDATE LOGIC
+            if (UserId == 0)
+            {
+                await UserService.Register(user);
+                Snackbar.Add("User created successfully!", Severity.Success);
+            }
+            else
+            {
+                await UserService.UpdateUser(user);
+                Snackbar.Add("User updated successfully!", Severity.Success);
+            }
+
+            await Task.Delay(800);
+            _navigation.NavigateTo("/users");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+}

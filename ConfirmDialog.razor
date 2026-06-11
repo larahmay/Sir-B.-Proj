@@ -1,0 +1,39 @@
+﻿@using MudBlazor
+
+<MudDialog>
+
+    <DialogContent>
+ 
+        <MudText Typo="Typo.h6">Log out</MudText>
+
+        <MudText Class="mt-2">
+            Are you sure you want to log out?
+        </MudText>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel">No</MudButton>
+
+        <MudButton OnClick="Submit"
+                   Color="Color.Error"
+                   Variant="Variant.Filled">
+            Yes
+        </MudButton>
+    </DialogActions>
+
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    void Submit()
+    {
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

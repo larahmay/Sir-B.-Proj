@@ -1,0 +1,110 @@
+﻿@page "/users/recyclebin"
+@attribute [Authorize(Roles = "Admin")]
+
+@using MudBlazor
+
+@inject IUserService UserService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge">
+    <MudPaper Class="pa-4">
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <MudText Typo="Typo.h5">Recycle Bin</MudText>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       OnClick='@(() => Navigation.NavigateTo("/users"))'>
+                Back
+            </MudButton>
+        </div>
+
+        <MudTable Items="_deletedUsers"
+                  Hover="true"
+                  Bordered="true"
+                  Striped="true"
+                  Class="mt-4">
+
+            <HeaderContent>
+                <MudTh>ID</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Username</MudTh>
+                <MudTh>Role</MudTh>
+                <MudTh>Actions</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.Name</MudTd>
+                <MudTd>@context.Email</MudTd>
+                <MudTd>@context.Username</MudTd>
+                <MudTd>@context.Role</MudTd>
+
+                <MudTd>
+                    <!-- Restore -->
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               Size="Size.Small"
+                               Class="me-2"
+                               OnClick='@(() => RestoreUser(context))'>
+                        Restore
+                    </MudButton>
+
+                    <!-- Delete Permanently -->
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Error"
+                               Size="Size.Small"
+                               OnClick='@(() => DeletePermanently(context))'>
+                        Delete Permanently
+                    </MudButton>
+                </MudTd>
+            </RowTemplate>
+
+        </MudTable>
+
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private List<User> _deletedUsers = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _deletedUsers = (await UserService.GetAllUsers())
+            .Where(x => x.IsDeleted)
+            .ToList();
+    }
+
+    private async Task RestoreUser(User user)
+    {
+        user.IsDeleted = false;
+
+        await UserService.UpdateUser(user);
+
+        _deletedUsers.Remove(user);
+
+        Snackbar.Add("User restored successfully.", Severity.Success);
+    }
+
+    private async Task DeletePermanently(User user)
+    {
+        // Simple confirmation without using IDialogService
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Are you sure you want to permanently delete '{user.Name}'? This action cannot be undone.");
+
+        if (!confirmed)
+            return;
+
+        await UserService.DeleteUser(user.Id);
+
+        _deletedUsers.Remove(user);
+
+        Snackbar.Add("User permanently deleted.", Severity.Success);
+    }
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = default!;
+}

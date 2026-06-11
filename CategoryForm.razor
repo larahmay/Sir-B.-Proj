@@ -1,0 +1,103 @@
+@page "/categories/create"
+@page "/categories/edit/{CategoryId:int}"
+
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+    <MudPaper Class="pa-4">
+
+        <MudText Typo="Typo.h5" Class="mb-4">
+            @(CategoryId == 0 ? "Create Category" : "Edit Category")
+        </MudText>
+
+        <MudForm @ref="form">
+
+            <!-- CATEGORY NAME -->
+            <MudTextField @bind-Value="category.CategoryName"
+                          Label="Category Name"
+                          Required="true" />
+
+            <!-- DESCRIPTION -->
+            <MudTextField @bind-Value="category.Description"
+                          Label="Description"
+                          Lines="3"
+                          Variant="Variant.Outlined"
+                          Class="mt-2" />
+
+            <!-- STATUS -->
+            <MudSelect @bind-Value="category.Status"
+                       Label="Status"
+                       Required="true"
+                       Class="mt-2">
+              
+                <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                <MudSelectItem Value="@("Inactive")">Inactive</MudSelectItem>
+            </MudSelect>
+
+            <!-- BUTTONS -->
+            <MudStack Row="true" Class="mt-4" Spacing="2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="Save">
+                    Save
+                </MudButton>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           OnClick="Cancel">
+                    Cancel
+                </MudButton>
+            </MudStack>
+
+        </MudForm>
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+    [Parameter] public int CategoryId { get; set; }
+
+    private MudForm? form;
+
+    Category category = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (CategoryId != 0)
+        {
+            var existing = await CategoryService.GetCategoryById(CategoryId);
+            if (existing != null)
+                category = existing;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (form is null)
+            return;
+
+        await form.ValidateAsync();
+
+        if (!form.IsValid)
+            return;
+
+        if (CategoryId == 0)
+            await CategoryService.AddCategory(category);
+        else
+            await CategoryService.UpdateCategory(category);
+
+        Snackbar.Add("Category saved successfully", Severity.Success);
+        Navigation.NavigateTo("/categories");
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/categories");
+    }
+}

@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<div class="auth-container">
+    <MudContainer MaxWidth="MaxWidth.Small" Class="auth-inner">
+        <MudPaper Elevation="12" Class="pa-8" Style="border-radius: 16px;">
+            <div class="text-center mb-6">
+                <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.h4" Class="mt-3" Color="Color.Primary">Product Management System</MudText>
+            </div>
+            @Body
+        </MudPaper>
+    </MudContainer>
+</div>

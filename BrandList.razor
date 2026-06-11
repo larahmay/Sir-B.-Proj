@@ -1,0 +1,144 @@
+@page "/brands"
+
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@inject IBrandService BrandService
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+
+    <MudPaper Class="pa-4">
+
+        <!-- HEADER -->
+        <div class="table-header">
+
+            <MudText Typo="Typo.h5">
+                Brand List
+            </MudText>
+
+            <MudButton Class="add-btn"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="Create">
+
+                Add Brand
+
+            </MudButton>
+
+        </div>
+
+        <!-- TABLE -->
+        <MudTable Items="_brands"
+                  Hover="true"
+                  Bordered="true"
+                  Striped="true">
+
+            <HeaderContent>
+
+                <MudTh>ID</MudTh>
+                <MudTh>Brand Name</MudTh>
+                <MudTh>Country</MudTh>
+                <MudTh>Category</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh Class="text-center">Actions</MudTh>
+
+            </HeaderContent>
+
+            <RowTemplate>
+
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.BrandName</MudTd>
+                <MudTd>@context.Country</MudTd>
+
+                <MudTd>@(context.Category?.CategoryName ?? "N/A")</MudTd>
+
+                <!-- ✅ PLAIN TEXT STATUS (NO CHIP, NO COLOR, NO SHAPE) -->
+                <MudTd>
+                    @context.Status
+                </MudTd>
+
+                <MudTd Class="text-center">
+
+                    <div class="table-action-box">
+
+                        <MudButton Class="edit-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => Edit(context.Id))">
+
+                            Edit
+
+                        </MudButton>
+
+                        <MudButton Class="delete-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => OpenDeleteDialog(context))">
+
+                            Delete
+
+                        </MudButton>
+
+                    </div>
+
+                </MudTd>
+
+            </RowTemplate>
+
+        </MudTable>
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+
+    private List<Brand> _brands = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _brands = await BrandService.GetAllBrands();
+    }
+
+    void Create()
+    {
+        Navigation.NavigateTo("/brands/create");
+    }
+
+    void Edit(int id)
+    {
+        Navigation.NavigateTo($"/brands/edit/{id}");
+    }
+
+    async Task OpenDeleteDialog(Brand brand)
+    {
+        var parameters = new DialogParameters
+        {
+            { "ContentText", $"Are you sure you want to delete brand '{brand.BrandName}'?" },
+            { "ButtonText", "Delete" },
+            { "Color", Color.Error }
+        };
+
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>(
+            "Delete Brand",
+            parameters
+        );
+
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await BrandService.DeleteBrand(brand.Id);
+
+            _brands = await BrandService.GetAllBrands();
+
+            Snackbar.Add("Brand deleted successfully", Severity.Success);
+        }
+    }
+
+}

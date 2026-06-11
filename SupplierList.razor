@@ -1,0 +1,139 @@
+@page "/suppliers"
+
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@inject ISupplierService SupplierService
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+
+    <MudPaper Class="pa-4">
+
+        <!-- HEADER -->
+        <div class="table-header">
+
+            <MudText Typo="Typo.h5">
+                Supplier List
+            </MudText>
+
+            <MudButton Class="add-btn"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="Create">
+
+                Add Supplier
+
+            </MudButton>
+
+        </div>
+
+        <!-- TABLE -->
+        <MudTable Items="_suppliers"
+                  Hover="true"
+                  Bordered="true"
+                  Striped="true">
+
+            <HeaderContent>
+
+                <MudTh>ID</MudTh>
+                <MudTh>Supplier Name</MudTh>
+                <MudTh>Contact</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Address</MudTh>
+                <MudTh Class="text-center">Actions</MudTh>
+
+            </HeaderContent>
+
+            <RowTemplate>
+
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.SupplierName</MudTd>
+                <MudTd>@context.Contact</MudTd>
+                <MudTd>@context.Email</MudTd>
+                <MudTd>@context.Address</MudTd>
+
+                <MudTd Class="text-center">
+
+                    <div class="table-action-box">
+
+                        <MudButton Class="edit-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => Edit(context.Id))">
+
+                            Edit
+
+                        </MudButton>
+
+                        <MudButton Class="delete-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => ConfirmDelete(context))">
+
+                            Delete
+
+                        </MudButton>
+
+                    </div>
+
+                </MudTd>
+
+            </RowTemplate>
+
+        </MudTable>
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+
+    private List<Supplier> _suppliers = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _suppliers = await SupplierService.GetAllSuppliers();
+    }
+
+    void Create()
+    {
+        Navigation.NavigateTo("/suppliers/create");
+    }
+
+    void Edit(int id)
+    {
+        Navigation.NavigateTo($"/suppliers/edit/{id}");
+    }
+
+    async Task ConfirmDelete(Supplier supplier)
+    {
+        var parameters = new DialogParameters
+        {
+            { "ContentText", $"Are you sure you want to delete '{supplier.SupplierName}'?" },
+            { "ButtonText", "Delete" },
+            { "Color", Color.Error }
+        };
+
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>(
+            "Delete Supplier",
+            parameters
+        );
+
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await SupplierService.DeleteSupplier(supplier.Id);
+
+            _suppliers = await SupplierService.GetAllSuppliers();
+
+            Snackbar.Add("Supplier deleted successfully", Severity.Success);
+        }
+    }
+
+}

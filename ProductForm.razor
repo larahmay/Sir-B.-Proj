@@ -1,0 +1,177 @@
+﻿@page "/products/create"
+@page "/products/edit/{ProductId:int}"
+
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@using ProductManagementSystem.Features.Data.Models
+
+@inject IProductService ProductService
+@inject ICategoryService CategoryService
+@inject IBrandService BrandService
+@inject ISupplierService SupplierService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+    <MudPaper Class="pa-4">
+
+        <MudText Typo="Typo.h5" Class="mb-4">
+            @(ProductId == 0 ? "Create Product" : "Edit Product")
+        </MudText>
+
+        <MudForm @ref="form" Model="@product">
+
+            <!-- PRODUCT NAME -->
+            <MudTextField @bind-Value="product.ProductName"
+                          Label="Product Name"
+                          Required="true" />
+
+            <!-- CATEGORY -->
+            <MudSelect T="int"
+                       Label="Category"
+                       Value="product.CategoryId"
+                       ValueChanged="OnCategoryChanged"
+                       Required="true">
+
+                @foreach (var c in categories)
+                {
+                    <MudSelectItem Value="@c.Id">@c.CategoryName</MudSelectItem>
+                }
+
+            </MudSelect>
+
+            <!-- BRAND (FILTERED) -->
+            <MudSelect T="int"
+                       Label="Brand"
+                       @bind-Value="product.BrandId"
+                       Required="true">
+
+                @foreach (var b in filteredBrands)
+                {
+                    <MudSelectItem Value="@b.Id">@b.BrandName</MudSelectItem>
+                }
+
+            </MudSelect>
+
+            <!-- SUPPLIER -->
+            <MudSelect T="int"
+                       Label="Supplier"
+                       @bind-Value="product.SupplierId"
+                       Required="true">
+
+                @foreach (var s in suppliers)
+                {
+                    <MudSelectItem Value="@s.Id">
+                        @s.SupplierName
+                    </MudSelectItem>
+                }
+
+            </MudSelect>
+
+            <!-- PRICE -->
+            <MudNumericField T="decimal"
+                             @bind-Value="product.Price"
+                             Label="Price"
+                             Required="true" />
+
+            <!-- STOCK -->
+            <MudNumericField T="int"
+                             @bind-Value="product.Stock"
+                             Label="Stock"
+                             Required="true"
+                             Min="0" />
+
+            <!-- BUTTONS -->
+            <MudStack Row="true" Class="mt-4" Spacing="2">
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="Save">
+                    Save
+                </MudButton>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           OnClick="Cancel">
+                    Cancel
+                </MudButton>
+
+            </MudStack>
+
+        </MudForm>
+
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [Parameter]
+    public int ProductId { get; set; }
+
+    private MudForm? form;
+    private Product product = new();
+
+    private List<Category> categories = new();
+    private List<Brand> brands = new();
+    private List<Brand> filteredBrands = new();
+    private List<Supplier> suppliers = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategories();
+        brands = await BrandService.GetAllBrands();
+        suppliers = await SupplierService.GetAllSuppliers();
+
+        if (ProductId != 0)
+        {
+            var existing = await ProductService.GetProductById(ProductId);
+            if (existing != null)
+            {
+                product = existing;
+                FilterBrands(); // 🔥 important for edit mode
+            }
+        }
+    }
+
+    private void OnCategoryChanged(int value)
+    {
+        product.CategoryId = value;
+
+        // reset brand when category changes
+        product.BrandId = 0;
+
+        FilterBrands();
+    }
+
+    private void FilterBrands()
+    {
+        filteredBrands = brands
+            .Where(b => b.CategoryId == product.CategoryId)
+            .ToList();
+    }
+
+    private async Task Save()
+    {
+        if (form is null)
+            return;
+
+        await form.ValidateAsync();
+
+        if (!form.IsValid)
+            return;
+
+        if (ProductId == 0)
+            await ProductService.AddProduct(product);
+        else
+            await ProductService.UpdateProduct(product);
+
+        Snackbar.Add("Product saved successfully", Severity.Success);
+
+        Navigation.NavigateTo("/products", true);
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/products");
+    }
+}

@@ -1,0 +1,129 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using ProductManagementSystem.Features.Data
+
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<MudNavMenu Class="pa-2">
+
+    <MudText Typo="Typo.h6" Class="pa-3 fw-bold">
+        Product Management
+    </MudText>
+
+    <!-- HOME -->
+    <MudNavLink Href="/"
+                Match="NavLinkMatch.All"
+                Class="nav-link-custom"
+                ActiveClass="active-violet">
+
+        <span class="nav-left">
+            <MudIcon Icon="@Icons.Material.Filled.Dashboard" Size="Size.Small" />
+            Dashboard
+        </span>
+
+    </MudNavLink>
+
+    <!-- USERS -->
+    <AuthorizeView>
+        <Authorized Context="auth">
+
+            @if (auth.User.IsInRole("Admin"))
+            {
+                <MudNavLink Href="/users"
+                            Class="nav-link-custom"
+                            ActiveClass="active-violet">
+
+                    <div class="nav-item-row">
+                        <span class="nav-left">
+                            <MudIcon Icon="@Icons.Material.Filled.Group" Size="Size.Small" />
+                            Users
+                        </span>
+                        <span class="nav-count">@UserCount</span>
+                    </div>
+
+                </MudNavLink>
+            }
+
+        </Authorized>
+    </AuthorizeView>
+
+    <!-- BRANDS -->
+    <MudNavLink Href="/brands"
+                Class="nav-link-custom"
+                ActiveClass="active-violet">
+
+        <div class="nav-item-row">
+            <span class="nav-left">
+                <MudIcon Icon="@Icons.Material.Filled.Label" Size="Size.Small" />
+                Brands
+            </span>
+            <span class="nav-count">@BrandCount</span>
+        </div>
+
+    </MudNavLink>
+
+    <!-- CATEGORIES -->
+    <MudNavLink Href="/categories"
+                Class="nav-link-custom"
+                ActiveClass="active-violet">
+
+        <div class="nav-item-row">
+            <span class="nav-left">
+                <MudIcon Icon="@Icons.Material.Filled.Category" Size="Size.Small" />
+                Categories
+            </span>
+            <span class="nav-count">@CategoryCount</span>
+        </div>
+
+    </MudNavLink>
+
+    <!-- SUPPLIERS -->
+    <MudNavLink Href="/suppliers"
+                Class="nav-link-custom"
+                ActiveClass="active-violet">
+
+        <div class="nav-item-row">
+            <span class="nav-left">
+                <MudIcon Icon="@Icons.Material.Filled.LocalShipping" Size="Size.Small" />
+                Suppliers
+            </span>
+            <span class="nav-count">@SupplierCount</span>
+        </div>
+
+    </MudNavLink>
+
+    <!-- PRODUCTS -->
+    <MudNavLink Href="/products"
+                Class="nav-link-custom"
+                ActiveClass="active-violet">
+
+        <div class="nav-item-row">
+            <span class="nav-left">
+                <MudIcon Icon="@Icons.Material.Filled.Inventory" Size="Size.Small" />
+                Products
+            </span>
+            <span class="nav-count">@ProductCount</span>
+        </div>
+
+    </MudNavLink>
+
+</MudNavMenu>
+
+@code {
+    private int UserCount;
+    private int BrandCount;
+    private int CategoryCount;
+    private int SupplierCount;
+    private int ProductCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var db = DbFactory.CreateDbContext();
+
+        UserCount = await db.Users.CountAsync();
+        BrandCount = await db.Brands.CountAsync();
+        CategoryCount = await db.Categories.CountAsync();
+        SupplierCount = await db.Suppliers.CountAsync();
+        ProductCount = await db.Products.CountAsync();
+    }
+}

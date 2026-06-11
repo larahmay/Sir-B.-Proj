@@ -1,0 +1,125 @@
+﻿@inherits LayoutComponentBase
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Authorization
+@using ProductManagementSystem.Components
+@using ProductManagementSystem.Features.Helpers
+
+@inject IDialogService DialogService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+
+<MudLayout>
+
+    <!-- TOP APP BAR -->
+    <MudAppBar Elevation="1" Class="appbar violet-outline">
+
+        <MudIconButton Icon="@(_drawerOpen ? Icons.Material.Filled.MenuOpen : Icons.Material.Filled.Menu)"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="ToggleDrawer" />
+
+        <MudText Typo="Typo.h5" Class="ml-3 fw-bold">
+            @PageTitle
+        </MudText>
+
+        <MudSpacer />
+
+        <!-- USER MENU -->
+        <AuthorizeView>
+            <Authorized Context="auth">
+
+                <MudButton StartIcon="@Icons.Material.Filled.Person"
+                           Variant="Variant.Text"
+                           Color="Color.Inherit"
+                           OnClick="OpenLogoutDialog">
+
+                    @auth.User.Identity?.Name
+
+                </MudButton>
+
+            </Authorized>
+        </AuthorizeView>
+
+    </MudAppBar>
+
+    <!-- SIDE NAVIGATION -->
+    <MudDrawer @bind-Open="_drawerOpen"
+               Variant="DrawerVariant.Responsive"
+               ClipMode="DrawerClipMode.Always"
+               Elevation="3"
+               Width="280px"
+               Class="custom-drawer violet-outline">
+
+        <NavMenu />
+
+    </MudDrawer>
+
+    <!-- MAIN CONTENT AREA -->
+    <MudMainContent Class="main-content">
+        @Body
+    </MudMainContent>
+
+</MudLayout>
+
+@code {
+
+    private bool _drawerOpen = true;
+    private bool _isDarkMode = true;
+    private MudTheme? _theme;
+
+    private string PageTitle = "Home";
+
+    protected override void OnInitialized()
+    {
+        _theme = new MudTheme();
+
+        SetTitle(Navigation.Uri);
+
+        Navigation.LocationChanged += (sender, args) =>
+        {
+            SetTitle(args.Location);
+            StateHasChanged();
+        };
+    }
+
+    void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    async Task OpenLogoutDialog()
+    {
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>();
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await PerformLogout();
+        }
+    }
+
+    async Task PerformLogout()
+    {
+        if (AuthStateProvider is AuthStateProvider customAuth)
+        {
+            customAuth.Logout();
+        }
+
+        Navigation.NavigateTo("/login", true);
+    }
+
+    void SetTitle(string uri)
+    {
+        if (uri.Contains("/products")) PageTitle = "Products";
+        else if (uri.Contains("/categories")) PageTitle = "Categories";
+        else if (uri.Contains("/brands")) PageTitle = "Brands";
+        else if (uri.Contains("/suppliers")) PageTitle = "Suppliers";
+        else if (uri.Contains("/users")) PageTitle = "Users";
+        else PageTitle = "Home";
+    }
+}

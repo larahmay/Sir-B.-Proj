@@ -1,0 +1,137 @@
+﻿@page "/products"
+@attribute [Authorize(Roles = "Admin,Staff")]
+
+@inject IProductService ProductService
+@inject NavigationManager Navigation
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+
+    <MudPaper Class="pa-4">
+
+        <!-- HEADER -->
+        <div class="table-header">
+
+            <MudText Typo="Typo.h5">
+                Products
+            </MudText>
+
+            <MudButton Class="add-btn"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Navigation.NavigateTo("/products/create"))">
+
+                Add Product
+
+            </MudButton>
+
+        </div>
+
+        <!-- TABLE -->
+        <MudTable Items="_products"
+                  Hover="true"
+                  Striped="true"
+                  Bordered="true">
+
+            <HeaderContent>
+
+                <MudTh>ID</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>Price</MudTh>
+                <MudTh>Category</MudTh>
+                <MudTh>Brand</MudTh>
+                <MudTh>Supplier</MudTh>
+                <MudTh Class="text-center">Actions</MudTh>
+
+            </HeaderContent>
+
+            <RowTemplate>
+
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.ProductName</MudTd>
+                <MudTd>@context.Price.ToString("N2")</MudTd>
+                <MudTd>@context.Category?.CategoryName</MudTd>
+                <MudTd>@context.Brand?.BrandName</MudTd>
+                <MudTd>@context.Supplier?.SupplierName</MudTd>
+
+                <MudTd Class="text-center">
+
+                    <div class="table-action-box">
+
+                        <MudButton Class="edit-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditProduct(context.Id))">
+
+                            Edit
+
+                        </MudButton>
+
+                        <MudButton Class="delete-btn"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => OpenDeleteDialog(context))">
+
+                            Delete
+
+                        </MudButton>
+
+                    </div>
+
+                </MudTd>
+
+            </RowTemplate>
+
+        </MudTable>
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+
+    private List<Product> _products = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _products = (await ProductService.GetAllAsync()).ToList();
+    }
+
+    void EditProduct(int id)
+    {
+        Navigation.NavigateTo($"/products/edit/{id}");
+    }
+
+    async Task OpenDeleteDialog(Product product)
+    {
+        var parameters = new DialogParameters
+        {
+            { "ContentText", $"Are you sure you want to delete product '{product.ProductName}'?" },
+            { "ButtonText", "Delete" },
+            { "Color", Color.Error }
+        };
+
+        var dialog = await DialogService.ShowAsync<DeleteConfirmationDialog>(
+            "Delete Product",
+            parameters
+        );
+
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            var success = await ProductService.DeleteAsync(product.Id);
+
+            if (success)
+            {
+                _products.Remove(product);
+
+                Snackbar.Add("Product deleted successfully", Severity.Success);
+            }
+        }
+    }
+
+}

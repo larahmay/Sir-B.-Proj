@@ -1,0 +1,86 @@
+@page "/login"
+@inject AuthStateProvider AuthProvider
+@inject NavigationManager _navigation
+@inject IUserService AuthService
+@layout AuthLayout
+@attribute [AllowAnonymous]
+
+<MudText Typo="Typo.h5" Class="mb-6" Align="Align.Center">
+    Welcome Back
+</MudText>
+
+<div>
+    <MudTextField @bind-Value="username"
+                  Label="Username"
+                  Variant="Variant.Outlined"
+                  Margin="Margin.Normal"
+                  FullWidth="true" />
+    
+    <MudTextField @bind-Value="password"
+                  Label="Password"
+                  InputType="@(showPassword ? InputType.Text : InputType.Password)"
+                  Variant="Variant.Outlined"
+                  Margin="Margin.Normal"
+                  FullWidth="true"
+                  Class="mt-2"
+                  Adornment="Adornment.End"
+                  AdornmentIcon="@(showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                  OnAdornmentClick="@(() => showPassword = !showPassword)" />
+
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Class="mt-6"
+               FullWidth="true"
+               Size="Size.Large"
+               OnClick="LoginUser">
+        Login
+    </MudButton>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <MudAlert Class="mt-4" Severity="Severity.Error" Variant="Variant.Filled">
+            @message
+        </MudAlert>
+    }
+</div>
+
+<MudDivider Class="mt-6" />
+
+<MudText Class="mt-4" Align="Align.Center">
+    Don't have an account? <MudLink Href="/users/register" Color="Color.Primary">Create one now</MudLink>
+</MudText>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string message = "";
+    private bool showPassword = false;
+
+    private async Task LoginUser()
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            message = "Please enter both username and password";
+            return;
+        }
+        
+        message = "";
+        try
+        {
+            var user = await AuthService.Login(username, password);
+            if (user != null)
+            {
+                AuthProvider.SetUser(user.Username, user.Role);
+                _navigation.NavigateTo("/");
+            }
+            else
+            {
+                message = "Invalid username or password";
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+    }
+}

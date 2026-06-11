@@ -1,0 +1,97 @@
+@page "/suppliers/create"
+@page "/suppliers/edit/{SupplierId:int}"
+
+@attribute [Authorize(Roles = "Admin,Staff")]
+@layout MainLayout
+
+@inject ISupplierService SupplierService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+    <MudPaper Class="pa-4">
+
+        <MudText Typo="Typo.h5" Class="mb-4">
+            @(SupplierId == 0 ? "Create Supplier" : "Edit Supplier")
+        </MudText>
+
+        <MudForm @ref="form" Model="@supplier">
+
+            <MudTextField @bind-Value="supplier.SupplierName"
+                          Label="Supplier Name"
+                          Required="true" />
+
+            <MudTextField @bind-Value="supplier.Contact"
+                          Label="Contact"
+                          InputType="InputType.Telephone"
+                          Required="true" />
+
+            <MudTextField @bind-Value="supplier.Email"
+                          Label="Email"
+                          InputType="InputType.Email" />
+
+            <MudTextField @bind-Value="supplier.Address"
+                          Label="Address"
+                          Required="true" />
+
+            <MudStack Row="true" Class="mt-4" Spacing="2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="Save">
+                    Save
+                </MudButton>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           OnClick="Cancel">
+                    Cancel
+                </MudButton>
+            </MudStack>
+
+        </MudForm>
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+    [Parameter]
+    public int SupplierId { get; set; }
+
+    private MudForm? form;
+    private Supplier supplier = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (SupplierId != 0)
+        {
+            var existing = await SupplierService.GetSupplierById(SupplierId);
+            if (existing != null)
+                supplier = existing;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (form is null)
+            return;
+
+        await form.ValidateAsync();
+
+        if (!form.IsValid)
+            return;
+
+        if (SupplierId == 0)
+            await SupplierService.AddSupplier(supplier);
+        else
+            await SupplierService.UpdateSupplier(supplier);
+
+        Snackbar.Add("Supplier saved successfully", Severity.Success);
+        Navigation.NavigateTo("/suppliers", true);
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/suppliers");
+    }
+}

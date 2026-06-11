@@ -1,0 +1,27 @@
+﻿<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(Program).Assembly">
+        <Found Context="routeData">
+
+            @if (routeData.PageType
+                .GetCustomAttributes(typeof(AuthorizeAttribute), true).Any())
+            {
+                <AuthorizeRouteView RouteData="@routeData"
+                                    DefaultLayout="@typeof(Layout.MainLayout)">
+                    <NotAuthorized>
+                        <RedirectToLogin />
+                    </NotAuthorized>
+                </AuthorizeRouteView>
+            }
+            else
+            {
+                <RouteView RouteData="@routeData"
+                           DefaultLayout="@typeof(Layout.MainLayout)" />
+            }
+
+        </Found>
+
+        <NotFound>
+            <MudText>Page not found</MudText>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
